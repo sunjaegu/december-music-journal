@@ -22,14 +22,7 @@ type Review = {
 };
 
 const music: Record<Category, MusicItem[]> = {
-  ALBUM: [
-    {
-      title: "ANTIHERO",
-      artist: "식케이&Lil Moshpit",
-      cover: "/Antihero.jpg",
-      href: "/Review/ANTIHERO",
-    },
-  ],
+  ALBUM: [],
   EP: [],
   SINGLE: [],
 };
