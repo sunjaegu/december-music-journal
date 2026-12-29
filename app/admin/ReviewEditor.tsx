@@ -26,13 +26,56 @@ export default function ReviewEditor() {
         return;
       }
 
+      let coverUrl: string | null = null;
+      const file = fields.get("cover_file");
+
+      if (file instanceof File && file.size > 0) {
+        const extensions: Record<string, string> = {
+          "image/jpeg": "jpg",
+          "image/png": "png",
+          "image/webp": "webp",
+        };
+
+        const extension = extensions[file.type];
+
+        if (!extension) {
+          setMessage("JPG, PNG, WEBP 이미지만 사용할 수 있습니다.");
+          return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+          setMessage("이미지 크기는 5MB 이하여야 합니다.");
+          return;
+        }
+
+        const fileName = `${user.id}/${crypto.randomUUID()}.${extension}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from("covers")
+          .upload(fileName, file, {
+            contentType: file.type,
+            upsert: false,
+          });
+
+        if (uploadError) {
+          setMessage("이미지 업로드 실패: " + uploadError.message);
+          return;
+        }
+
+        const { data } = supabase.storage
+          .from("covers")
+          .getPublicUrl(fileName);
+
+        coverUrl = data.publicUrl;
+      }
+
       const { error } = await supabase
         .from("reviews")
         .insert({
           title: String(fields.get("title")).trim(),
           artist: String(fields.get("artist")).trim(),
           category: fields.get("category"),
-          cover_url: fields.get("cover_url") || null,
+          cover_url: coverUrl,
           score: Number(fields.get("score")),
           author_name: String(fields.get("author_name")).trim(),
           content: String(fields.get("content")).trim(),
@@ -64,27 +107,64 @@ export default function ReviewEditor() {
         <option value="SINGLE">SINGLE</option>
       </select>
 
-      <input name="title" placeholder="Title"
-        className="w-full border p-3" required />
+      <input
+        name="title"
+        placeholder="Title"
+        className="w-full border p-3"
+        required
+      />
 
-      <input name="artist" placeholder="Artist"
-        className="w-full border p-3" required />
+      <input
+        name="artist"
+        placeholder="Artist"
+        className="w-full border p-3"
+        required
+      />
 
-      <input name="cover_url" type="url" placeholder="Cover Image URL"
-        className="w-full border p-3" />
+      <div>
+        <label className="block text-sm mb-2">
+          Cover Image
+        </label>
 
-      <input name="score" type="number" min="0" max="10" step="0.1"
+        <input
+          name="cover_file"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="w-full border p-3"
+        />
+      </div>
+
+      <input
+        name="score"
+        type="number"
+        min="0"
+        max="10"
+        step="0.1"
         placeholder="Score (0–10)"
-        className="w-full border p-3" required />
+        className="w-full border p-3"
+        required
+      />
 
-      <input name="author_name" placeholder="Written by"
-        className="w-full border p-3" required />
+      <input
+        name="author_name"
+        placeholder="Written by"
+        className="w-full border p-3"
+        required
+      />
 
-      <textarea name="content" placeholder="Write your review..."
-        rows={12} className="w-full border p-3" required />
+      <textarea
+        name="content"
+        placeholder="Write your review..."
+        rows={12}
+        className="w-full border p-3"
+        required
+      />
 
-      <button type="submit" disabled={loading}
-        className="w-full bg-black text-white p-3">
+      <button
+        type="submit"
+        disabled={loading}
+        className="w-full bg-black text-white p-3"
+      >
         {loading ? "PUBLISHING..." : "PUBLISH"}
       </button>
 
